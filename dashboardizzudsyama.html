@@ -75,6 +75,14 @@ dialog.wd{width:min(700px,calc(100vw - 24px))}
 .tw{overflow:auto;max-height:28vh;border-radius:12px;border:1px solid var(--ln);margin-top:4px}
 .tw table{width:100%;border-collapse:collapse;font-size:13px}.tw th,.tw td{padding:7px 10px;text-align:right;white-space:nowrap}.tw th:first-child,.tw td:first-child{text-align:left}.tw thead th{position:sticky;top:0;background:var(--bg)}.tw tbody tr+tr td{border-top:1px solid #e2e8f0}
 .dg h3{margin:10px 0 0;font-size:14px;color:var(--navy)}
+.rc{background:#fff;color:#111;font:12.5px/1.45 ui-monospace,SFMono-Regular,Menlo,'Courier New',monospace}
+#rcp{padding:14px;border:1px dashed var(--ln);border-radius:12px;margin-top:6px;max-height:52vh;overflow-y:auto}
+.rc .c{text-align:center}.rc .big{font-size:1.3rem;font-weight:800;letter-spacing:.06em}.rc hr{border:0;border-top:1px dashed #111;margin:.55rem 0}
+.rc .f{display:flex;justify-content:space-between;gap:.75rem}.rc .f>span:last-child{text-align:right}.rc .b{font-weight:800}.rc .tt{font-size:1.05rem}
+.rc img.pf{display:block;max-width:100%;max-height:11rem;margin:.4rem auto 0;border-radius:.4rem}
+.dg .qk button.pri{color:#fff}
+#prt{display:none}
+@media print{@page{margin:4mm}html,body{background:#fff!important;margin:0!important;padding:0!important}body>*:not(#prt){display:none!important}#prt{display:block!important;width:80mm;padding:0;color:#000;font-size:11.5px}#prt hr{border-top-color:#000}}
 @media(max-width:1000px){.top{flex-wrap:wrap}.pill{padding:8px 13px}}
 @media(max-width:1000px){.wrap{grid-template-columns:1fr}aside.r{position:static;max-height:none}.top .d,.net{display:none}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -88,7 +96,7 @@ dialog.wd{width:min(700px,calc(100vw - 24px))}
 <aside class="r"><div class="st"><div><small>Pendapatan hari ini</small><b id="rev">Rp0</b></div><div><small>Gelas terjual</small><b id="cup">0</b></div><div style="grid-column:1/-1"><small>Sisa stok hari ini</small><b id="stk2">Belum diisi</b></div></div>
 <div class="tabs" id="tabs"></div><div class="ol" id="ol"></div></aside>
 </main>
-<dialog id="dlg"></dialog><div id="toast" role="status"></div>
+<div id="prt" class="rc"></div><dialog id="dlg"></dialog><div id="toast" role="status"></div>
 <script>
 /* GANTI: PIN owner & URL Firebase Realtime Database (kosong = mode lokal, hanya satu browser) */
 const PIN='1234',CLOUD='https://kopikaule-c1dc8-default-rtdb.asia-southeast1.firebasedatabase.app';
@@ -134,7 +142,7 @@ function rStats(){const t=orders.filter(o=>same(o.ts)&&st(o)!='cancel'),g=t.filt
 function rOrders(){const c={new:0,run:0,end:0};orders.forEach(o=>c[TAB[st(o)]]++);$('#tabs').innerHTML=[['new','Baru'],['run','Diproses'],['end','Selesai']].map(([k,n])=>`<button data-b="${k}" class="${k==tab?'on':''}">${n} (${c[k]})</button>`).join('');
  const l=orders.filter(o=>TAB[st(o)]==tab).slice(0,60);
  $('#ol').innerHTML=l.length?l.map(o=>{const s=st(o),ph=String(o.phone||'').replace(/\D/g,'').replace(/^0/,'62'),pay=s=='cancel'?'<span class="bd x">Pesanan batal</span>':o.status=='unpaid'?'<span class="bd u">Belum bayar</span>':o.status=='paid'?'<span class="bd">Lunas QRIS</span>':'<span class="bd c">Bayar di gerobak</span>',k=key(o),n={new:['making','Terima'],making:['ready','Siap diambil'],ready:['done','Selesai']}[s];
- return `<div class="od${fresh.has(k)?' fresh':''}${s=='cancel'?' cx':''}"><div class="oh"><b>${esc(o.no)}</b>${pay}</div><p class="m">${new Date(o.ts).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})} · ${esc(LOC[o.loc]||'-')} · ${esc(o.name)} · <a href="https://wa.me/${ph}" target="_blank" rel="noopener">${esc(o.phone)}</a>${s=='ready'?' · <b>Siap</b>':''}</p><ul>${o.items.map(x=>`<li><span>${x.q}× ${esc(x.n)}</span><span>${rp(x.p*x.q)}</span></li>`).join('')}</ul>${o.note?`<p class="nt">Catatan: ${esc(o.note)}</p>`:''}<div class="of"><b${s=='cancel'?' style="text-decoration:line-through;color:var(--mut)"':''}>${rp(o.total)}</b><span class="a">${o.proof?`<button class="b2" data-p="${k}">Bukti</button>`:''}${n?`<button class="b1" data-w="${k}|${n[0]}"${o.status=='unpaid'&&s=='new'?' disabled title="Menunggu bukti pembayaran"':''}>${n[1]}</button>`:''}${s=='new'||s=='making'||s=='ready'?`<button class="b2" data-w="${k}|cancel">Batal</button>`:''}</span></div></div>`}).join(''):'<p class="emp">Belum ada pesanan di sini.</p>'}
+ return `<div class="od${fresh.has(k)?' fresh':''}${s=='cancel'?' cx':''}"><div class="oh"><b>${esc(o.no)}</b>${pay}</div><p class="m">${new Date(o.ts).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})} · ${esc(LOC[o.loc]||'-')} · ${esc(o.name)} · <a href="https://wa.me/${ph}" target="_blank" rel="noopener">${esc(o.phone)}</a>${s=='ready'?' · <b>Siap</b>':''}</p><ul>${o.items.map(x=>`<li><span>${x.q}× ${esc(x.n)}</span><span>${rp(x.p*x.q)}</span></li>`).join('')}</ul>${o.note?`<p class="nt">Catatan: ${esc(o.note)}</p>`:''}<div class="of"><b${s=='cancel'?' style="text-decoration:line-through;color:var(--mut)"':''}>${rp(o.total)}</b><span class="a"><button class="b2" data-rs="${k}">Resi</button>${o.proof?`<button class="b2" data-p="${k}">Bukti</button>`:''}${n?`<button class="b1" data-w="${k}|${n[0]}"${o.status=='unpaid'&&s=='new'?' disabled title="Menunggu bukti pembayaran"':''}>${n[1]}</button>`:''}${s=='new'||s=='making'||s=='ready'?`<button class="b2" data-w="${k}|cancel">Batal</button>`:''}</span></div></div>`}).join(''):'<p class="emp">Belum ada pesanan di sini.</p>'}
 const all=()=>{rCats();rGrid();rStats();rOrders()};
 async function load(){let o,w,sx;
  if(CLOUD){try{[o,w,sx]=await Promise.all([cj('/orders'),cj('/ws'),cj('/stock').catch(()=>undefined)]);o=Object.values(o||{});w=w||{};net(1)}catch(e){net(0);return}}else{o=J('kk_orders',[]);w=J('kk_ws',{});sx=J('kk_stock',{});net(1)}
@@ -159,6 +167,21 @@ function guide(){D.innerHTML=`<div class="dg"><h2>Sambungan ke website</h2><p st
  <pre>{"rules":{"menu":{".read":true,".write":true},"menuv":{".read":true,".write":true},"orders":{".read":true,"$id":{".write":true}},"proofs":{".read":true,"$id":{".write":true}},"ws":{".read":true,".write":true},"stock":{".read":true,".write":true}}}</pre>
  <p style="margin:0;font-size:12px;color:var(--amd)">Aturan ini membuka baca/tulis tanpa login, jadi siapa pun yang tahu URL database bisa melihat nama dan nomor HP pembeli. Cocok untuk uji coba; sebelum dipakai ramai, tambahkan Firebase Authentication untuk owner.</p><div class="row"><button class="pri" data-x="close">Mengerti</button></div></div>`;D.showModal()}
 function csv(){const r=[['Waktu','No','Nama','HP','Titik','Menu','Total','Bayar','Status']];orders.forEach(o=>r.push([new Date(o.ts).toLocaleString('id-ID'),o.no,o.name,o.phone,LOC[o.loc]||'',o.items.map(x=>x.q+'x '+x.n).join('; '),o.total,o.pay,WS[st(o)]]));const b=new Blob(['\ufeff'+r.map(x=>x.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n')],{type:'text/csv'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='laporan-kopi-kaule-'+new Date().toISOString().slice(0,10)+'.csv';a.click()}
+const PAYN={cod:'Tunai di Gerobak (COD)',qris:'QRIS'};let RC=null,RT='o';
+const rf=(a,b,c='')=>`<div class="f ${c}"><span>${a}</span><span>${b}</span></div>`,rh=t=>`<div class="c big">KOPI KAULE</div><div class="c">Coffee on the Road</div><div class="c b" style="margin-top:.35rem">${t}</div><hr>`;
+const hm=t=>new Date(t).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}),dtm=t=>new Date(t).toLocaleDateString('id-ID')+' '+hm(t);
+const payNo=o=>'PAY-'+String(o.no).replace(/^#?KK-/,'');
+const payLbl=o=>st(o)=='cancel'?'DIBATALKAN':o.status=='paid'?'LUNAS (QRIS)':o.status=='unpaid'?'BELUM BAYAR':st(o)=='done'?'LUNAS (TUNAI DITERIMA)':'BAYAR DI GEROBAK';
+const rcItems=o=>o.items.map(x=>`<div class="b">${x.q} x ${esc(x.n)}${x.s?' ('+esc(x.s)+')':''}</div>`+rf('&nbsp;&nbsp;'+x.q+' x '+rp(x.p),rp(x.p*x.q))).join('');
+const rcOrder=o=>rh('RESI PESANAN MASUK')+rf('No. Order',esc(o.no))+rf('Masuk',dtm(o.ts))+rf('Gerobak',esc(LOC[o.loc]||'-'))+'<hr>'+rf('Pemesan',esc(o.name))+rf('No. HP',esc(o.phone))+'<hr>'+rcItems(o)+'<hr>'+(o.note?`<div class="b">Catatan: ${esc(o.note)}</div><hr>`:'')+rf('TOTAL',rp(o.total),'b tt')+rf('Pembayaran',esc(PAYN[o.pay]||o.pay||'-'))+rf('Status bayar','<b>'+payLbl(o)+'</b>')+rf('Status order',WS[st(o)])+'<hr><div class="c">Resi pesanan masuk · untuk barista</div>';
+async function rcPay(o){let p=o.proof;if(p===true&&CLOUD){try{p=await cj('/proofs/'+key(o))}catch(e){p=null}}
+ const ok=o.status=='paid'||(o.status=='cod'&&st(o)=='done'),w=ws[key(o)],tp=o.paidAt||(o.status=='cod'&&w&&w.t)||o.ts;
+ return rh('RESI PEMBAYARAN')+rf('No. Pembayaran',payNo(o))+rf('No. Order',esc(o.no))+rf('Pemesan',esc(o.name))+'<hr>'+rf('Metode',esc(PAYN[o.pay]||o.pay||'-'))+(ok?rf('Waktu bayar',dtm(tp)):'')+rf('Status bayar','<b>'+payLbl(o)+'</b>')+'<hr>'+rcItems(o)+'<hr>'+rf(ok?'TOTAL DIBAYAR':'TOTAL TAGIHAN',rp(o.total),'b tt')+'<hr>'
+ +(typeof p=='string'&&p.startsWith('data:image/')?`<div class="c">Bukti pembayaran QRIS</div><img class="pf" src="${esc(p)}" alt="Bukti pembayaran"><hr>`:'')+'<div class="c">Resi pembayaran · arsip owner</div>'}
+async function rcRender(){const o=RC;if(!o)return;const h=RT=='o'?rcOrder(o):await rcPay(o);if(o!==RC)return;
+ D.innerHTML=`<div class="dg"><h2>Resi ${esc(o.no)}</h2><div class="qk"><button class="${RT=='o'?'pri':'gh'}" data-rt="o">Resi Pesanan Masuk</button><button class="${RT=='p'?'pri':'gh'}" data-rt="p">Resi Pembayaran</button></div><div id="rcp" class="rc">${h}</div><div class="row"><button class="gh" data-x="close">Tutup</button><button class="pri" data-x="rprint">Cetak</button></div></div>`;if(!D.open)D.showModal()}
+function rcOpen(k){const o=orders.find(x=>key(x)==k);if(!o)return toast('Pesanan tidak ditemukan');RC=o;RT='o';rcRender()}
+function rcPrint(){const e=$('#rcp');if(!e||!RC)return;$('#prt').innerHTML=e.innerHTML;const t=document.title;document.title=(RT=='o'?'Resi Pesanan ':'Resi Pembayaran ')+RC.no;window.print();document.title=t}
 const MN=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
 D.addEventListener('close',()=>D.classList.remove('wd'));
 function stockDlg(){const d=dk(Date.now()),S=stock[d]||{},u=usage(d);D.classList.add('wd');
@@ -196,10 +219,10 @@ function recBody(){let a=rr.a,b=rr.b;if(a>b)[a,b]=[b,a];const{rows,names}=recDat
 function recCsv(){let a=rr.a,b=rr.b;if(a>b)[a,b]=[b,a];const{rows,names}=recData(a,b);if(!rows.length)return toast('Tidak ada data untuk diunduh');
  const r=[['Tanggal','Menu','Stok awal','Terjual','Sisa'],...rows.map(([d,k,aw,s,x])=>[d,names[k]||k,aw==null?'':aw,s,x==null?'':x])];
  const bl=new Blob(['\ufeff'+r.map(x=>x.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n')],{type:'text/csv'}),l=document.createElement('a');l.href=URL.createObjectURL(bl);l.download='rekap-stok-'+a+'_sd_'+b+'.csv';l.click()}
-document.addEventListener('click',e=>{const t=e.target.closest('[data-t],[data-e],[data-c],[data-w],[data-p],[data-b],[data-x],#up,#rep,#bell,#net,#stk,#rec,[data-r]');if(!t)return;const d=t.dataset;
+document.addEventListener('click',e=>{const t=e.target.closest('[data-t],[data-e],[data-c],[data-w],[data-p],[data-b],[data-x],[data-rs],[data-rt],#up,#rep,#bell,#net,#stk,#rec,[data-r]');if(!t)return;const d=t.dataset;
  if(d.t!=null){e.stopPropagation();const m=menu[+d.t];m.off=!m.off;delete m.auto;saveMenu();toast(m.n+(m.off?' ditandai habis':' tersedia lagi'))}
  else if(d.e!=null)edit(+d.e);else if(d.c!=null){cat=d.c;rCats();rGrid()}else if(d.b){tab=d.b;rOrders()}
- else if(d.w){const[k,s]=d.w.split('|');if(s!='cancel'||confirm('Batalkan pesanan ini? Pesanan masuk ke tab Selesai dengan tulisan Pesanan batal (bukan lunas), dan stok dikembalikan.'))setWs(k,s)}else if(d.p)proof(d.p);
+ else if(d.w){const[k,s]=d.w.split('|');if(s!='cancel'||confirm('Batalkan pesanan ini? Pesanan masuk ke tab Selesai dengan tulisan Pesanan batal (bukan lunas), dan stok dikembalikan.'))setWs(k,s)}else if(d.p)proof(d.p);else if(d.rs)rcOpen(d.rs);else if(d.rt){RT=d.rt;rcRender()}else if(d.x=='rprint')rcPrint();
  else if(d.r)quick(d.r);else if(d.x=='ssave')saveStock();else if(d.x=='rcsv')recCsv();else if(d.x=='close')D.close();
  else if(d.x=='del'){if(confirm('Hapus "'+menu[cur.i].n+'" dari menu?')){menu.splice(cur.i,1);saveMenu();D.close()}}
  else if(d.x=='save'){const m={n:$('#n').value.trim(),c:$('#c').value.trim(),p:+$('#p').value,d:$('#d').value.trim(),img:cur.m.img||'',off:$('#o').checked};
