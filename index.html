@@ -349,6 +349,23 @@ const hm=t=>{const x=new Date(t);return pad(x.getHours())+':'+pad(x.getMinutes()
 const payNo=o=>'PAY-'+String(o.no).replace(/^#?KK-/,'');
 const STO=['MENUNGGU KONFIRMASI','DIPROSES BARISTA','SIAP DIAMBIL','SELESAI'];
 function renderRc(){
+ if(R.pay=='qris'){
+  const w=WSV||{},rej=!R.ok&&w.rej&&!(R.paidAt>w.rej),cx=w.s=='cancel';
+  if(!R.ok||!R.seen){
+   const l=L[R.loc],ok=!!R.ok&&!cx;
+   const [ic,c,t,m]=cx?['✕','#dc2626','Pesanan Dibatalkan','Hubungi driver bila kamu sudah membayar.']
+    :ok?['✓','#16a34a','Pembayaran Telah Disetujui','Pesananmu sedang diteruskan ke driver. Nota dan resi sudah bisa dibuka.']
+    :rej?['!','#dc2626','Bukti Pembayaran Ditolak','Cek lagi bukti bayarmu, lalu upload ulang atau chat driver.']
+    :['⏳','#b45309','Pembayaran Pending','Bukti pembayaran terkirim. Nota muncul setelah admin menyetujui.'];
+   const b=(k,cl,x)=>`<button class="${cl}" data-kk="${k}">${x}</button>`;
+   rm.innerHTML=`<div class="kk-rw"><button class="kk-rx kk-np" data-kk="close-rc" aria-label="Tutup">✕</button>
+   <div style="background:#fff;color:#111;border-radius:16px;padding:2rem 1.25rem;text-align:center">
+   <div style="font-size:3rem;color:${c}">${ic}</div><h2 style="font-weight:700;font-size:1.2rem;color:${c}">${t}</h2>
+   <p style="margin:.6rem 0">${m}</p><p><b>${R.no}</b> · ${rp(R.total)}<br>Driver: ${esc(l.d)} (${esc(l.n)})</p></div>
+   <div class="kk-ac">${ok?b('see-nota','kk-b1','Lihat Nota &amp; Resi'):''}${rej&&!cx?b('reup','kk-b1','Upload Ulang Bukti'):''}${b('wa','kk-b2','Chat Driver')}${b('done','kk-b3','Kembali ke Menu')}</div></div>`;
+   return;
+  }
+ }
  const l=L[R.loc],d=new Date(R.ts),tgl=pad(d.getDate())+'/'+pad(d.getMonth()+1)+'/'+d.getFullYear(),jam=pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds());
  const f=(a,b,c='')=>`<div class="f ${c}"><span>${a}</span><span>${b}</span></div>`;
  const ws=(WSV&&WSV.s)||'new',cx=ws=='cancel',rank=cx?0:({new:0,making:1,ready:2,done:3}[ws]||0),wt=WSV&&WSV.t?hm(WSV.t):'';
@@ -392,12 +409,12 @@ function renderRc(){
 }
 const stopWs=()=>{clearInterval(wsT);wsT=null};
 function pollWs(){stopWs();if(!R||!window.KKB||!KKB.ws)return;const no=R.no;
- const go=()=>KKB.ws(no).then(v=>{if(!R||R.no!=no||!rm.classList.contains('open'))return;if(JSON.stringify(v)!==JSON.stringify(WSV)){WSV=v;renderRc()}}).catch(()=>{});
+ const go=()=>KKB.ws(no).then(v=>{if(!R||R.no!=no||!rm.classList.contains('open'))return;if(v&&v.ok&&!R.ok){R.ok=v.ok;WSV=v;save();renderRc();refresh();toast('Pembayaran disetujui. Cek juga email kamu');return}if(JSON.stringify(v)!==JSON.stringify(WSV)){WSV=v;renderRc()}}).catch(()=>{});
  go();wsT=setInterval(go,5000)}
 function waUrl(){
  const l=L[R.loc];
  const t=`Halo ${l.d}, saya ${R.name}. Pesanan Kopi Kaule ${R.no}\nGerobak: ${l.n}\n${R.items.map(x=>`${x.q}x ${x.n} = ${rp(x.p*x.q)}`).join('\n')}${R.note?'\nCatatan: '+R.note:''}\nTotal: ${rp(R.total)}\nPembayaran: ${PAYN[R.pay]} (${STAT[R.status]})`;
- return 'https://wa.me/'+l.wa+'?text='+encodeURIComponent(t);
+ return 'https://wa.me/'+l.wa+'?text='+encodeURIComponent(R.pay=='qris'&&!R.ok?t.replace(/\(PEMBAYARAN LUNAS\)$/,'(menunggu persetujuan). Mohon bantu konfirmasi pembayaran saya.'):t);
 }
 function showRc(o){R=o;RT='o';WSV=null;renderRc();rm.classList.add('open');rm.scrollTop=0;lock();pollWs()}
 const refresh=()=>{if(location.hash=='#/pesan')route(1)};
@@ -441,26 +458,27 @@ function openPay(o){
   <section class="kk-c"><p class="kk-t">Upload Bukti Pembayaran</p>
    <label class="kk-up" for="kk-file"><span id="kk-ph">Ketuk untuk pilih foto / screenshot bukti bayar</span><img id="kk-prev" alt="" hidden></label>
    <input id="kk-file" type="file" accept="image/*" hidden>
-   <p class="kk-sm">Resi hanya bisa dibuka setelah bukti pembayaran diunggah.</p></section>
+   <p class="kk-sm">Nota dan resi muncul setelah pembayaran disetujui admin.</p></section>
  </div>
- <div class="kk-bar"><div><small>Total Pembayaran</small><strong>${rp(o.total)}</strong></div><button class="kk-go" id="kk-send" data-kk="send" disabled>Kirim Bukti &amp; Buka Resi</button></div></div>`;
+ <div class="kk-bar"><div><small>Total Pembayaran</small><strong>${rp(o.total)}</strong></div><button class="kk-go" id="kk-send" data-kk="send" disabled>Kirim Bukti Pembayaran</button></div></div>`;
  pm.classList.add('open');lock();
 }
 const comp=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>{const i=new Image();i.onload=()=>{const s=Math.min(1,900/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.round(i.width*s);c.height=Math.round(i.height*s);c.getContext('2d').drawImage(i,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',.72))};i.onerror=no;i.src=r.result};r.onerror=no;r.readAsDataURL(f)});
 function sendProof(){
  if(!pf)return toast('Upload bukti pembayarannya dulu ya, Kak');
- PO.proof=pf;PO.status='paid';PO.paidAt=Date.now();save();
+ PO.proof=pf;PO.status='paid';PO.paidAt=Date.now();delete PO.ok;save();
  pm.classList.remove('open');lock();refresh();showRc(PO);
 }
 function done(){stopWs();rm.classList.remove('open');lock();R=null;if(location.hash=='#/menu')route();else location.hash='#/menu'}
 /* daftar Belum Bayar + Riwayat di halaman Pesanan */
 const fd=t=>{const d=new Date(t);return pad(d.getDate())+'/'+pad(d.getMonth()+1)+' '+pad(d.getHours())+':'+pad(d.getMinutes())};
-const orow=o=>`<div class="kk-or"><div><b>${o.no}</b><p class="m">${fd(o.ts)} · ${esc(L[o.loc].n)} · ${o.items.reduce((a,x)=>a+x.q,0)} item · ${o.status=='unpaid'?'<b style="color:#b45309">Belum Bayar</b>':PAYN[o.pay]}</p></div><div class="r"><b>${rp(o.total)}</b><br><button class="kk-sb${o.status=='unpaid'?'':' o'}" data-kk="${o.status=='unpaid'?'pay-o':'nota-o'}" data-no="${o.no}">${o.status=='unpaid'?'Bayar Sekarang':'Lihat Resi'}</button></div></div>`;
+const orow=o=>`<div class="kk-or"><div><b>${o.no}</b><p class="m">${fd(o.ts)} · ${esc(L[o.loc].n)} · ${o.items.reduce((a,x)=>a+x.q,0)} item · ${o.status=='unpaid'?'<b style="color:#b45309">Belum Bayar</b>':o.pay=='qris'&&!o.ok?'<b style="color:#b45309">Menunggu Persetujuan</b>':PAYN[o.pay]}</p></div><div class="r"><b>${rp(o.total)}</b><br><button class="kk-sb${o.status=='unpaid'?'':' o'}" data-kk="${o.status=='unpaid'?'pay-o':'nota-o'}" data-no="${o.no}">${o.status=='unpaid'?'Bayar Sekarang':o.pay=='qris'&&!o.ok?'Cek Status':'Lihat Resi'}</button></div></div>`;
 function ordSec(){
  const U=getU(),u=ORD.filter(o=>o.status=='unpaid'),op=openHist?' open':'';openHist=false;
  const hist=!U?`<button class="kk-lk" data-kk="login"><span>Riwayat Pesanan</span><small>🔒 Masuk / daftar untuk melihat</small></button>`
   :(()=>{const h=ORD.filter(o=>o.uid==U.id&&o.status!='unpaid').slice(0,10);return `<details class="kk-dd"${op}><summary>Riwayat Pesanan <span class="kk-bg">${h.length}</span></summary><p class="kk-sm" style="margin:0 0 .75rem">Masuk sebagai <b>${esc(U.name)}</b> · <button class="kk-lo" data-kk="logout">Keluar</button></p>${h.length?h.map(orow).join(''):'<p class="kk-sm">Belum ada riwayat pesanan.</p>'}</details>`})();
- return W(`${u.length?`<section class="kk-sec"><h2>Belum Bayar <span class="kk-bg">${u.length}</span></h2>${u.map(orow).join('')}</section>`:''}${hist}`);
+ const pd=ORD.filter(o=>o.pay=='qris'&&o.status=='paid'&&!o.ok);
+ return W(`${pd.length?`<section class="kk-sec"><h2>Menunggu Persetujuan <span class="kk-bg">${pd.length}</span></h2>${pd.map(orow).join('')}</section>`:''}${u.length?`<section class="kk-sec"><h2>Belum Bayar <span class="kk-bg">${u.length}</span></h2>${u.map(orow).join('')}</section>`:''}${hist}`);
 }
 /* ===== Akun: daftar / masuk (data disimpan di browser) ===== */
 let openHist=false,AM='in',USERS=[];try{USERS=JSON.parse(localStorage.getItem('kk_users')||'[]')}catch(e){}
@@ -524,6 +542,8 @@ document.addEventListener('click',e=>{
  else if(k=='done')done();
  else if(k=='close-pay'){pm.classList.remove('open');lock();toast('Pesanan tersimpan di Belum Bayar');location.hash='#/pesan';refresh()}
  else if(k=='send')sendProof();
+ else if(k=='see-nota'){R.seen=true;save();renderRc()}
+ else if(k=='reup'){const o=R;stopWs();rm.classList.remove('open');openPay(o)}
  else if(k=='close-data')closeData();
  else if(k=='data-go')dataGo();
  else if(k=='login')openAuth('in');
@@ -557,7 +577,7 @@ refresh();
 (function(){const CLOUD='https://kopikaule-c1dc8-default-rtdb.asia-southeast1.firebasedatabase.app';
 const key=n=>String(n).replace(/[^A-Za-z0-9-]/g,''),cj=(p,m,b)=>fetch(CLOUD+p+'.json',{method:m||'GET',body:b===undefined?undefined:JSON.stringify(b)}).then(r=>r.json());
 const sent={};
-window.KKB={ws(no){const k=key(no);if(CLOUD)return cj('/ws/'+k).catch(()=>null);try{return Promise.resolve((JSON.parse(localStorage.getItem('kk_ws'))||{})[k]||null)}catch(e){return Promise.resolve(null)}},push(ORD){if(!CLOUD)return;ORD.forEach(o=>{const k=key(o.no),s=o.status+(o.proof?1:0);if(sent[k]===s)return;sent[k]=s;const r={...o,proof:!!o.proof,items:o.items.map(({img,...x})=>x)};cj('/orders/'+k,'PUT',r).catch(()=>{delete sent[k]});if(o.proof)cj('/proofs/'+k,'PUT',o.proof).catch(()=>{})})}};
+window.KKB={ws(no){const k=key(no);if(CLOUD)return cj('/ws/'+k).catch(()=>null);try{return Promise.resolve((JSON.parse(localStorage.getItem('kk_ws'))||{})[k]||null)}catch(e){return Promise.resolve(null)}},push(ORD){if(!CLOUD)return;ORD.forEach(o=>{const k=key(o.no),s=o.status+(o.proof?o.paidAt:0);if(sent[k]===s)return;sent[k]=s;const r={...o,proof:!!o.proof,items:o.items.map(({img,...x})=>x)};cj('/orders/'+k,'PUT',r).catch(()=>{delete sent[k]});if(o.proof)cj('/proofs/'+k,'PUT',o.proof).catch(()=>{})})}};
 let ls='';
 function apply(m){const s=JSON.stringify(m);if(!Array.isArray(m)||!m.length||s===ls)return;ls=s;
  const old=Object.values(cart).map(c=>[P[c.i]&&P[c.i].n,c]);
